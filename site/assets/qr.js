@@ -36,13 +36,34 @@ function dataCodewords(version, level) {
 const UTF8_LABEL = [[0b0111, 4], [26, 8]];
 const labelFor = (bytes) => (bytes.some((byte) => byte > 127) ? UTF8_LABEL : []);
 
-function pickVersion(bytes, level, minVersion) {
-  const label = labelFor(bytes).reduce((sum, [, length]) => sum + length, 0);
+// ตัวเลขยาวๆ ท้ายข้อความเก็บแบบตัวเลข ใช้ที่น้อยกว่าแบบปกติกว่าครึ่ง
+function splitContent(text) {
+  const [digits] = text.match(/\d{20,}$/) ?? [''];
+  return { bytes: new TextEncoder().encode(text.slice(0, text.length - digits.length)), digits };
+}
+
+const byteCountBits = (version) => (version < 10 ? 8 : 16);
+const digitCountBits = (version) => (version < 10 ? 10 : version < 27 ? 12 : 14);
+
+function bitLength({ bytes, digits }, version) {
+  let bits = labelFor(bytes).reduce((sum, [, length]) => sum + length, 0);
+  if (bytes.length || !digits) bits += 4 + byteCountBits(version) + bytes.length * 8;
+  if (digits) bits += 4 + digitCountBits(version) + Math.floor(digits.length / 3) * 10 + [0, 4, 7][digits.length % 3];
+  return bits;
+}
+
+function pickVersion(content, level, minVersion) {
   for (let version = minVersion; version <= 40; version++) {
-    const header = label + 4 + (version < 10 ? 8 : 16);
-    if (header + bytes.length * 8 <= dataCodewords(version, level) * 8) return version;
+    if (bitLength(content, version) <= dataCodewords(version, level) * 8) return version;
   }
   return null;
+}
+
+// จำนวนตัวเลขมากที่สุดที่ต่อท้ายข้อความยาว prefixLength ไบต์ได้ใน QR รุ่นนี้
+export function digitRoom(prefixLength, version, level) {
+  const left = dataCodewords(version, level) * 8 - (8 + byteCountBits(version) + digitCountBits(version) + prefixLength * 8);
+  const rest = left % 10;
+  return Math.floor(left / 10) * 3 + (rest >= 7 ? 2 : rest >= 4 ? 1 : 0);
 }
 
 function multiply(a, b) {
@@ -77,16 +98,23 @@ function remainder(data, divisor) {
   return result;
 }
 
-function packData(bytes, version, level) {
+function packData({ bytes, digits }, version, level) {
   const bits = [];
   const push = (value, length) => {
     for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
   };
   const capacity = dataCodewords(version, level) * 8;
   for (const [value, length] of labelFor(bytes)) push(value, length);
-  push(0b0100, 4);
-  push(bytes.length, version < 10 ? 8 : 16);
-  for (const byte of bytes) push(byte, 8);
+  if (bytes.length || !digits) {
+    push(0b0100, 4);
+    push(bytes.length, byteCountBits(version));
+    for (const byte of bytes) push(byte, 8);
+  }
+  if (digits) {
+    push(0b0001, 4);
+    push(digits.length, digitCountBits(version));
+    for (const group of digits.match(/\d{1,3}/g)) push(Number(group), [0, 4, 7, 10][group.length]);
+  }
   push(0, Math.min(4, capacity - bits.length));
   push(0, (8 - (bits.length % 8)) % 8);
   for (let pad = 0xec; bits.length < capacity; pad ^= 0xec ^ 0x11) push(pad, 8);
@@ -266,18 +294,18 @@ function penalty({ size, modules }) {
 }
 
 export function encodeQr(text, wanted = 'M', minVersion = 1) {
-  const bytes = new TextEncoder().encode(text);
+  const content = splitContent(text);
   let level = wanted;
-  let version = pickVersion(bytes, level, minVersion);
+  let version = pickVersion(content, level, minVersion);
   while (version === null && FALLBACK[level]) {
     level = FALLBACK[level];
-    version = pickVersion(bytes, level, minVersion);
+    version = pickVersion(content, level, minVersion);
   }
   if (version === null) throw new RangeError('ข้อความยาวเกินความจุของ QR Code');
 
   const grid = makeGrid(version);
   drawFormat(grid, level, 0);
-  drawData(grid, interleave(packData(bytes, version, level), version, level));
+  drawData(grid, interleave(packData(content, version, level), version, level));
 
   let best = { mask: 0, score: Infinity };
   for (let mask = 0; mask < 8; mask++) {

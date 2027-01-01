@@ -697,7 +697,7 @@ function readAt(image, threshold, inverted) {
 export function readQr(imageData) {
   const source = toGray(imageData);
   const longest = Math.max(source.width, source.height);
-  const scales = longest < 260 ? [Math.ceil(520 / longest), 1] : [...new Set([900, 1600, 450].map((side) => Math.min(1, side / longest)))];
+  const scales = longest < 260 ? [Math.ceil(520 / longest), 1] : [...new Set([900, 1600, 450, 2600].map((side) => Math.min(1, side / longest)))];
   const thresholds = [globalThreshold, (image) => localThreshold(image, 7), (image) => localThreshold(image, 22)];
   const images = scales.map((scale) => ({ scale, image: scale === 1 ? source : resize(source, scale) }));
   for (const inverted of [false, true]) {

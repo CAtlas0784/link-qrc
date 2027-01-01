@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ทำ QR และอ่าน QR</title>
-  <meta name="description" content="ทำ QR จากลิงก์หรือข้อความ แปะโลโก้ตรงกลางได้ และอ่าน QR จากรูปกลับเป็นลิงก์หรือข้อความ">
+  <meta name="description" content="ทำ QR จากลิงก์ ข้อความ หรือรูปภาพ แปะโลโก้ตรงกลางได้ และอ่าน QR กลับเป็นของเดิม">
   <meta name="theme-color" content="#17458f">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,8 +20,9 @@
 
       <fieldset class="modes">
         <legend class="hidden">อยากทำอะไร</legend>
-        <label><input type="radio" name="mode" value="link" checked><span>ลิงก์เป็น QR</span></label>
-        <label><input type="radio" name="mode" value="text"><span>ข้อความเป็น QR</span></label>
+        <label><input type="radio" name="mode" value="link" checked><span>ลิงก์</span></label>
+        <label><input type="radio" name="mode" value="text"><span>ข้อความ</span></label>
+        <label><input type="radio" name="mode" value="picture"><span>รูปภาพ</span></label>
         <label><input type="radio" name="mode" value="read"><span>อ่าน QR</span></label>
       </fieldset>
 
@@ -43,9 +44,21 @@
         </div>
       </div>
 
+      <div class="field" id="picture-field" hidden>
+        <input type="file" id="picture-file" class="hidden" accept="image/*" aria-describedby="message">
+        <label for="picture-file" class="drop">
+          <b>เลือกรูปที่จะใส่ใน QR</b>
+          <span>รูปจะถูกย่อให้พอดีกับ QR จึงหยาบกว่าต้นฉบับ รูปที่รายละเอียดน้อยจะได้ผลดีกว่า</span>
+        </label>
+        <div id="compare" class="compare" hidden>
+          <figure><canvas id="before"></canvas><figcaption>ต้นฉบับ</figcaption></figure>
+          <figure><img id="after" alt="รูปที่ย่อแล้ว"><figcaption>รูปที่จะได้จาก QR</figcaption></figure>
+        </div>
+      </div>
+
       <div class="field" id="read-field" hidden>
         <input type="file" id="photo" class="hidden" accept="image/*" aria-describedby="message">
-        <label for="photo" id="drop" class="drop">
+        <label for="photo" class="drop">
           <b>เลือกรูปที่มี QR</b>
           <span>ใช้รูปถ่ายหรือภาพหน้าจอก็ได้</span>
           <span class="desktop">ลากรูปมาวางตรงนี้ หรือคัดลอกรูปแล้วกด Ctrl+V ก็ได้</span>
@@ -64,7 +77,7 @@
         <p id="caption">QR จะขึ้นตรงนี้</p>
       </div>
 
-      <div class="logo">
+      <div class="logo" id="logo">
         <div class="logo-head">
           <span id="logo-label">โลโก้หรือสติกเกอร์</span>
           <input type="file" id="logo-file" class="hidden" accept="image/*">
@@ -75,8 +88,8 @@
           <span>ขนาด</span>
           <input type="range" id="logo-size" min="14" max="34" value="22">
         </label>
-        <p id="check" role="status"></p>
       </div>
+      <p id="check" role="status"></p>
 
       <div class="actions">
         <button type="button" id="png" class="primary" disabled>ดาวน์โหลด PNG</button>
@@ -93,11 +106,13 @@
           <i></i><i></i><i></i>
           <canvas id="shot" hidden></canvas>
         </div>
-        <p id="decoded" tabindex="-1">ข้อความใน QR จะขึ้นตรงนี้</p>
+        <img id="picture" alt="รูปจาก QR" hidden>
+        <p id="decoded" tabindex="-1">สิ่งที่อยู่ใน QR จะขึ้นตรงนี้</p>
       </div>
       <p id="host"></p>
       <div class="actions">
         <a id="open" class="primary" target="_blank" rel="noopener noreferrer" hidden>เปิดลิงก์</a>
+        <a id="save-picture" class="primary" hidden>บันทึกรูป</a>
         <button type="button" id="copy-text" disabled>คัดลอก</button>
         <button type="button" id="remake" disabled>ทำเป็น QR ใหม่</button>
       </div>
@@ -114,6 +129,22 @@
         <label class="choice">
           <input type="radio" name="level" value="H">
           <span><b>ทนรอย</b> เปื้อนหรือถลอกบ้างก็ยังสแกนได้ เหมาะกับงานพิมพ์</span>
+        </label>
+      </fieldset>
+
+      <fieldset id="densities" hidden>
+        <legend>ความแน่นของ QR</legend>
+        <label class="choice">
+          <input type="radio" name="density" value="easy">
+          <span><b>สแกนง่าย</b> รูปหยาบที่สุด</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="density" value="balanced" checked>
+          <span><b>กลางๆ</b> รูปชัดขึ้น ต้องเปิด QR ให้ใหญ่ตอนสแกน</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="density" value="fine">
+          <span><b>รูปชัดที่สุด</b> ลายแน่นมาก กล้องมือถือหลายรุ่นอาจอ่านไม่ติด</span>
         </label>
       </fieldset>
 
