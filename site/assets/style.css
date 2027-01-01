@@ -96,7 +96,7 @@ input:focus-visible + .drop { outline: 3px solid var(--blue); outline-offset: 2p
 
 .compare { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }
 .compare figure { display: grid; grid-template-rows: 1fr auto; gap: .25rem; margin: 0; min-width: 0; }
-.compare canvas, .compare img { width: 100%; height: 11rem; object-fit: contain; background: #fff; border-radius: 6px; }
+.compare canvas, .compare img { width: 100%; height: auto; max-height: 11rem; object-fit: contain; border-radius: 6px; }
 .compare figcaption { color: var(--soft); font-size: 1rem; text-align: center; }
 
 fieldset:disabled .choice { opacity: .55; cursor: default; }
