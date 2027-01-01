@@ -124,7 +124,7 @@ function checkScan() {
   const works = read?.text === content;
   check.classList.toggle('warn', !works || read.strain > TIGHT);
   if (!works) check.textContent = 'สแกนไม่ติด ลดขนาดโลโก้ลงก่อนนำไปใช้';
-  else if (read.strain > TIGHT) check.textContent = 'สแกนได้ แต่แทบไม่เหลือเผื่อรอยเปื้อน ลองลดขนาดลงอีกนิด';
+  else if (read.strain > TIGHT) check.textContent = 'สแกนได้ แต่เผื่อรอยเปื้อนน้อย ลองลดขนาดลง';
   else check.textContent = 'ลองอ่านแล้ว สแกนได้';
 }
 

@@ -101,7 +101,7 @@ fieldset:disabled .choice { opacity: .55; cursor: default; }
 .choice b { display: block; font-weight: 500; line-height: 1.6; color: var(--ink); }
 
 select { min-height: 2.75rem; padding: 0 .75rem; background: #fff; border: 1.5px solid var(--line); border-radius: 6px; }
-.note { padding: 0 1.25rem 2rem; color: var(--soft); font-size: 1rem; }
+.note { padding: 1rem 1.25rem 2rem; color: var(--soft); font-size: 1rem; }
 
 .stand {
   --wide: 25rem;
