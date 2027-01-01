@@ -1,0 +1,66 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install independent QR tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q zbar-tools qrencode
+      - name: Test making and reading codes
+        run: npm test
+      - name: Check whether Pages is enabled
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [ "$enabled" != "true" ]; then
+            echo "::notice::ยังไม่ได้เปิด GitHub Pages จึงข้ามการขึ้นเว็บ ไปที่ Settings > Pages แล้วเลือก Source เป็น GitHub Actions จากนั้นกด Re-run all jobs"
+          fi
+
+  deploy:
+    needs: test
+    if: needs.test.outputs.pages == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      # เปลี่ยนชื่อโฟลเดอร์ทุกครั้งที่ขึ้นเว็บ เบราว์เซอร์จะได้ไม่ใช้ไฟล์เก่าปนกับไฟล์ใหม่
+      - name: Give this version its own asset folder
+        run: |
+          folder="assets-${GITHUB_SHA::8}"
+          mv site/assets "site/$folder"
+          sed -i "s#\"assets/#\"$folder/#g" site/index.html
+          grep -c "$folder/" site/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

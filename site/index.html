@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ทำ QR และอ่าน QR</title>
+  <meta name="description" content="ทำ QR จากลิงก์หรือข้อความ แปะโลโก้ตรงกลางได้ และอ่าน QR จากรูปกลับเป็นลิงก์หรือข้อความ">
+  <meta name="theme-color" content="#17458f">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="form" aria-labelledby="title">
+      <h1 id="title">ทำ QR และอ่าน QR</h1>
+
+      <fieldset class="modes">
+        <legend class="hidden">อยากทำอะไร</legend>
+        <label><input type="radio" name="mode" value="link" checked><span>ลิงก์เป็น QR</span></label>
+        <label><input type="radio" name="mode" value="text"><span>ข้อความเป็น QR</span></label>
+        <label><input type="radio" name="mode" value="read"><span>อ่าน QR</span></label>
+      </fieldset>
+
+      <div class="field" id="link-field">
+        <label for="link">ลิงก์ที่อยากให้คนสแกน</label>
+        <div class="entry">
+          <textarea id="link" rows="3" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="example.com/menu" aria-describedby="message"></textarea>
+          <button type="button" class="inline paste" hidden>วางลิงก์</button>
+          <button type="button" class="inline clear" hidden>ล้าง</button>
+        </div>
+      </div>
+
+      <div class="field" id="text-field" hidden>
+        <label for="text">ข้อความที่อยากให้คนสแกน</label>
+        <div class="entry">
+          <textarea id="text" rows="5" autocomplete="off" placeholder="เช่น รหัสโต๊ะ 12 หรือโน้ตสั้นๆ" aria-describedby="message"></textarea>
+          <button type="button" class="inline paste" hidden>วางข้อความ</button>
+          <button type="button" class="inline clear" hidden>ล้าง</button>
+        </div>
+      </div>
+
+      <div class="field" id="read-field" hidden>
+        <input type="file" id="photo" class="hidden" accept="image/*" aria-describedby="message">
+        <label for="photo" id="drop" class="drop">
+          <b>เลือกรูปที่มี QR</b>
+          <span>ใช้รูปถ่ายหรือภาพหน้าจอก็ได้</span>
+          <span class="desktop">ลากรูปมาวางตรงนี้ หรือคัดลอกรูปแล้วกด Ctrl+V ก็ได้</span>
+        </label>
+      </div>
+
+      <p id="message" role="status"></p>
+    </section>
+
+    <section class="stand" id="maker" aria-label="QR ที่ได้">
+      <div id="plate" class="plate empty">
+        <div class="frame">
+          <i></i><i></i><i></i>
+          <div id="code"></div>
+        </div>
+        <p id="caption">QR จะขึ้นตรงนี้</p>
+      </div>
+
+      <div class="logo">
+        <div class="logo-head">
+          <span id="logo-label">โลโก้หรือสติกเกอร์</span>
+          <input type="file" id="logo-file" class="hidden" accept="image/*">
+          <label for="logo-file" class="upload">ใช้รูปของคุณ</label>
+        </div>
+        <div id="stickers" class="stickers" role="radiogroup" aria-labelledby="logo-label"></div>
+        <label id="logo-size-row" class="logo-size" hidden>
+          <span>ขนาด</span>
+          <input type="range" id="logo-size" min="14" max="34" value="22">
+        </label>
+        <p id="check" role="status"></p>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="png" class="primary" disabled>ดาวน์โหลด PNG</button>
+        <button type="button" id="svg" disabled>ดาวน์โหลด SVG</button>
+        <button type="button" id="copy" disabled>คัดลอกรูป</button>
+      </div>
+      <p id="print-note"></p>
+      <p id="result" role="status"></p>
+    </section>
+
+    <section class="stand" id="reader" aria-label="ผลที่อ่านได้" hidden>
+      <div id="shot-plate" class="plate empty">
+        <div class="frame">
+          <i></i><i></i><i></i>
+          <canvas id="shot" hidden></canvas>
+        </div>
+        <p id="decoded" tabindex="-1">ข้อความใน QR จะขึ้นตรงนี้</p>
+      </div>
+      <p id="host"></p>
+      <div class="actions">
+        <a id="open" class="primary" target="_blank" rel="noopener noreferrer" hidden>เปิดลิงก์</a>
+        <button type="button" id="copy-text" disabled>คัดลอก</button>
+        <button type="button" id="remake" disabled>ทำเป็น QR ใหม่</button>
+      </div>
+      <p id="read-result" role="status"></p>
+    </section>
+
+    <section class="options" id="options" aria-label="ตัวเลือก">
+      <fieldset id="levels">
+        <legend>ชนิดของลาย</legend>
+        <label class="choice">
+          <input type="radio" name="level" value="M" checked>
+          <span><b>มาตรฐาน</b> ลายโปร่ง สแกนง่าย เหมาะกับหน้าจอ</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="level" value="H">
+          <span><b>ทนรอย</b> เปื้อนหรือถลอกบ้างก็ยังสแกนได้ เหมาะกับงานพิมพ์</span>
+        </label>
+      </fieldset>
+
+      <div class="field size">
+        <label for="size">ขนาดไฟล์ PNG</label>
+        <select id="size">
+          <option value="512">512 พิกเซล</option>
+          <option value="1024" selected>1024 พิกเซล</option>
+          <option value="2048">2048 พิกเซล</option>
+        </select>
+      </div>
+    </section>
+
+    <p class="note">ทุกอย่างทำในเครื่องของคุณ ทั้งลิงก์ ข้อความ และรูปไม่ถูกส่งออกไปที่ไหน</p>
+  </main>
+  <noscript><p class="noscript">หน้านี้ต้องเปิดใช้ JavaScript จึงจะทำงานได้</p></noscript>
+</body>
+</html>
